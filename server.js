@@ -1,7 +1,6 @@
 var express = require('express');
 var app = express();
 var QRCode = require('qrcode');
-const request = require('request');
 
 const dayjs = require('dayjs');
 const customParseFormat = require('dayjs/plugin/customParseFormat');
@@ -63,16 +62,11 @@ app.get('/', function(req, res) {
     });
 });
 
-app.get('/schedule', function(req, res) {
-    
-    let options = {json: true};
-    request(sheets_url, options, (error, res_req, body) => {
-        if (error) {
-            res.send('');
-            return  console.log(error)
-        };
-
-        if (!error && res_req.statusCode === 200) {
+app.get('/schedule', async function(req, res) {
+    try {
+        const response = await fetch(sheets_url);
+        if (response.status === 200) {
+            const body = await response.json();
             // do something with JSON, using the 'body' variable
             var schedule = body.values;
 
@@ -174,12 +168,13 @@ app.get('/schedule', function(req, res) {
             }
         }else{
             console.log();
-            console.log("Error: " + res_req.statusCode + " - Sheets API Error");
+            console.log("Error: " + response.status + " - Sheets API Error");
             res.send('');
-        };
-    });
-    
-    
+        }
+    } catch (error) {
+        res.send('');
+        return console.log(error);
+    }
 });
 
 app.get('/:course/:class_code', function(req, res){
